@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and fill in.
+# All actual secrets stay in env vars (SCW_*) or in secrets/.
+
+project_id          = "00000000-0000-0000-0000-000000000000"
+ssh_public_key_path = "/Users/you/.ssh/id_ed25519_vpn.pub"
+name                = "vpn-par1"
+instance_type       = "DEV1-S"

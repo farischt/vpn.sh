@@ -1,0 +1,13 @@
+# Managed by Ansible. Edit group_vars/vpn.yml then re-run the playbook.
+[Interface]
+Address    = {{ wg_server_address }}
+ListenPort = {{ wireguard_port }}
+PrivateKey = {{ vault_wg_server_private_key }}
+
+{% for p in wg_peers %}
+# {{ p.name }}
+[Peer]
+PublicKey  = {{ p.public_key }}
+AllowedIPs = {{ p.allowed_ips }}
+
+{% endfor %}

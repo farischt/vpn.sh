@@ -1,0 +1,17 @@
+# Managed by scripts/install-macos-killswitch.sh.
+# Anchor loaded as part of macOS pf rules. Block all egress on physical
+# interfaces when the WireGuard tunnel is down; allow only:
+#   - DHCP/mDNS so the host can join networks
+#   - LAN traffic (RFC1918)
+#   - the VPN endpoint itself (so the tunnel can come up)
+#   - everything on utun* (the tunnel interface)
+
+table <lan> const { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 224.0.0.0/4 }
+table <vpn_endpoint> const { __VPN_ENDPOINT__ }
+
+block out quick on { __PHYS_IFACES__ } all
+pass  out quick on { __PHYS_IFACES__ } proto udp to <vpn_endpoint> port __VPN_PORT__
+pass  out quick on { __PHYS_IFACES__ } proto udp from any port 68 to any port 67
+pass  out quick on { __PHYS_IFACES__ } proto udp to 224.0.0.251 port 5353
+pass  out quick on { __PHYS_IFACES__ } to <lan>
+pass  out quick on utun* all

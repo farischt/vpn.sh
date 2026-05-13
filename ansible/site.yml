@@ -1,0 +1,13 @@
+---
+- name: Configure Scaleway VPN host
+  hosts: vpn
+  become: true
+  gather_facts: true
+  vars_files:
+    # group_vars/vault.yml doesn't map to any inventory group, so it isn't
+    # auto-loaded. Include it explicitly so the inline !vault entries resolve.
+    - group_vars/vault.yml
+  roles:
+    - role: common
+    - role: wireguard
+    - role: unbound

@@ -1,0 +1,9 @@
+---
+# Declarative source of truth for WireGuard peers.
+# Manage with scripts/add-peer.sh and scripts/remove-peer.sh.
+# Peer PUBLIC keys come from vault.yml (encrypted with ansible-vault).
+
+wg_peers:
+  - name: faris-macbook
+    public_key: "{{ vault_wg_peer_faris_macbook_pub }}"
+    allowed_ips: "10.10.0.3/32"

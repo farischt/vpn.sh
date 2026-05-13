@@ -1,0 +1,5 @@
+---
+unbound_interface: "{{ wg_server_address.split('/')[0] }}"
+unbound_access_subnet: "{{ wg_subnet }}"
+unbound_root_hints_path: /var/lib/unbound/root.hints
+unbound_root_hints_url: https://www.internic.net/domain/named.root

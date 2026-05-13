@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh DNS root hints for unbound
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl --fail --silent --show-error --location \
+  --output /var/lib/unbound/root.hints \
+  https://www.internic.net/domain/named.root
+ExecStartPost=/usr/sbin/unbound-anchor -a /var/lib/unbound/root.key || true
+ExecStartPost=/bin/systemctl reload unbound
+User=root

@@ -1,0 +1,12 @@
+---
+common_packages:
+  - nftables
+  - unattended-upgrades
+  - apt-listchanges
+  - python3
+  - rsync
+  - curl
+  - ca-certificates
+
+common_timezone: "Europe/Paris"
+common_hostname: "vpn-par1"

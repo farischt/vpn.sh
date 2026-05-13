@@ -1,0 +1,82 @@
+---
+- name: Install unbound
+  ansible.builtin.apt:
+    name:
+      - unbound
+      - dns-root-data
+    state: present
+
+- name: Ensure systemd-resolved stub does not bind :53
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: "^#?DNSStubListener="
+    line: "DNSStubListener=no"
+    create: true
+    mode: "0644"
+  register: resolved_conf  # noqa: var-naming[no-role-prefix]
+  failed_when: false
+
+- name: Restart systemd-resolved if its config changed
+  ansible.builtin.service:
+    name: systemd-resolved
+    state: restarted
+  when: resolved_conf is defined and resolved_conf.changed  # noqa: var-naming[no-role-prefix]
+  failed_when: false
+
+- name: Initial fetch of DNS root hints
+  ansible.builtin.get_url:
+    url: "{{ unbound_root_hints_url }}"
+    dest: "{{ unbound_root_hints_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart unbound
+
+- name: Remove Debian default auto-trust-anchor config
+  # Conflicts with our trust-anchor-file directive. Debian's default points at
+  # /var/lib/unbound/root.key in RFC 5011 auto-trust mode, but unbound-anchor
+  # isn't installed and the file ends up malformed. We use the package-managed
+  # /usr/share/dns/root.key via plain trust-anchor-file instead.
+  ansible.builtin.file:
+    path: /etc/unbound/unbound.conf.d/root-auto-trust-anchor-file.conf
+    state: absent
+  notify: Restart unbound
+
+- name: Render unbound override
+  ansible.builtin.template:
+    src: vpn.conf.j2
+    dest: /etc/unbound/unbound.conf.d/vpn.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/unbound-checkconf %s"
+  notify: Restart unbound
+
+- name: Install root-hints-refresh service unit
+  ansible.builtin.copy:
+    src: root-hints-refresh.service
+    dest: /etc/systemd/system/root-hints-refresh.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install root-hints-refresh timer unit
+  ansible.builtin.copy:
+    src: root-hints-refresh.timer
+    dest: /etc/systemd/system/root-hints-refresh.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable root-hints-refresh.timer
+  ansible.builtin.systemd:
+    name: root-hints-refresh.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Enable unbound
+  ansible.builtin.systemd:
+    name: unbound
+    enabled: true
+    state: started

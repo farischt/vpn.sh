@@ -1,0 +1,16 @@
+---
+# Defaults shared by all hosts. Per-host overrides go in host_vars/.
+
+ssh_port: 22
+admin_user: admin
+admin_ssh_public_key: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_ed25519_vpn.pub') }}"
+
+# WireGuard server-side config (matches group_vars/vpn.yml; duplicated here so
+# the common role can reference wireguard_port for nftables without depending
+# on vpn vars existing).
+wireguard_port: 51820
+wg_subnet: "10.10.0.0/24"
+wg_server_address: "10.10.0.1/24"
+
+# Detected by the common role; default in case facts haven't gathered yet.
+wan_iface: "{{ ansible_default_ipv4.interface | default('ens2') }}"

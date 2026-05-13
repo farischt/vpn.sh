@@ -1,0 +1,36 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible. Default-deny ingress, NAT for the WireGuard subnet.
+flush ruleset
+
+table inet filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iif lo accept
+        ct state established,related accept
+        ip  protocol icmp   accept
+        ip6 nexthdr icmpv6 accept
+        tcp dport {{ ssh_port }} accept
+        udp dport {{ wireguard_port }} accept
+        # DNS from VPN peers only — unbound binds to 10.10.0.1 (see unbound role).
+        # No :53 rule on the public iface, so this stays a closed resolver to the world.
+        iif "wg0" udp dport 53 accept
+        iif "wg0" tcp dport 53 accept
+    }
+
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+        iif "wg0" oif "{{ wan_iface }}" accept
+        iif "{{ wan_iface }}" oif "wg0" ct state established,related accept
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
+
+table ip nat {
+    chain postrouting {
+        type nat hook postrouting priority 100;
+        oif "{{ wan_iface }}" ip saddr {{ wg_subnet }} masquerade
+    }
+}

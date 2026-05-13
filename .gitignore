@@ -1,0 +1,34 @@
+# Secrets — never commit
+secrets/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+.terraform/
+# .terraform.lock.hcl is intentionally NOT gitignored — committing it pins
+# provider versions for reproducibility (per Terraform best practice).
+*.vault_pass
+.vault_pass
+
+# Terraform inputs — the .example file is tracked, the real one is not
+# (contains project_id and absolute SSH key paths specific to the operator).
+terraform/terraform.tfvars
+
+# Generated client artifacts — copies of private keys + QR codes
+clients/*.conf
+clients/*.png
+
+# Ansible — generated inventory (contains reserved IP + operator key path)
+# and fact-gathering cache (VPS metadata).
+ansible/inventory/hosts.yml
+ansible/.ansible-cache/
+
+# Ansible runtime
+*.retry
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp

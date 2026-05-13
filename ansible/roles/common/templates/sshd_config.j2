@@ -1,0 +1,25 @@
+# Managed by Ansible. Do not edit by hand.
+Port {{ ssh_port }}
+AddressFamily inet
+ListenAddress 0.0.0.0
+
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+UsePAM yes
+
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+PrintMotd no
+ClientAliveInterval 60
+ClientAliveCountMax 3
+MaxAuthTries 3
+LoginGraceTime 30
+
+AcceptEnv LANG LC_*
+Subsystem sftp /usr/lib/openssh/sftp-server
+
+AllowUsers {{ admin_user }}

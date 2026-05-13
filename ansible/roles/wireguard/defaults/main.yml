@@ -1,0 +1,9 @@
+---
+# wireguard_port, wg_subnet, wg_server_address are inherited from
+# group_vars/all.yml. Listed there for documentation:
+#   wireguard_port: 51820
+#   wg_subnet: "10.10.0.0/24"
+#   wg_server_address: "10.10.0.1/24"
+
+wg_config_path: /etc/wireguard/wg0.conf  # noqa: var-naming[no-role-prefix]
+wg_server_keys_dir: /etc/wireguard  # noqa: var-naming[no-role-prefix]

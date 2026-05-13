@@ -1,0 +1,75 @@
+---
+- name: Install WireGuard
+  ansible.builtin.apt:
+    name:
+      - wireguard
+      - wireguard-tools
+    state: present
+
+- name: Ensure /etc/wireguard is mode 0700
+  ansible.builtin.file:
+    path: "{{ wg_server_keys_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Render sysctl forwarding overrides
+  ansible.builtin.template:
+    src: 99-wireguard.conf.j2
+    dest: /etc/sysctl.d/99-wireguard.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Apply sysctl immediately for the first run
+  ansible.builtin.command:
+    cmd: sysctl --system
+  changed_when: false
+
+- name: Check whether the server private key is set in the vault
+  ansible.builtin.set_fact:
+    # noqa: var-naming[no-role-prefix]
+    wg_server_private_key_set: "{{ (vault_wg_server_private_key | default('') | trim) != '' }}"
+
+- name: Fail with guidance if the vault does not carry the server private key
+  ansible.builtin.fail:
+    msg: |
+      No server WireGuard private key in vault. The bootstrap script
+      (scripts/bootstrap.sh) generates the keypair on first run and encrypts
+      the private key into ansible/group_vars/vault.yml under the variable
+      vault_wg_server_private_key. If you are running the playbook outside
+      bootstrap.sh, see the README for manual steps.
+  when: not wg_server_private_key_set
+
+- name: Render /etc/wireguard/wg0.conf
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: "{{ wg_config_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Reload wireguard
+
+- name: Enable and start wg-quick@wg0
+  ansible.builtin.systemd:
+    name: wg-quick@wg0
+    enabled: true
+    state: started
+
+- name: Render /etc/nftables.conf
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0755"
+    validate: "/usr/sbin/nft -c -f %s"
+  notify: Reload nftables
+
+- name: Enable nftables service
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started
